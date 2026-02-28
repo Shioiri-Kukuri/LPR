@@ -128,8 +128,11 @@ def main():
     except Exception as e:
         print("Request failed:", str(e))
 
-    print("Done.")
 
+    print("FINAL OUTPUT STRUCTURE:")
+    print(json.dumps(final_output, indent=2))
+
+    print("Done.")
 
 if __name__ == "__main__":
     main()
