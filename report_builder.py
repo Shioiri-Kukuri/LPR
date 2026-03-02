@@ -4,7 +4,10 @@ import json
 from datetime import datetime
 from collections import Counter
 from urllib.parse import urlparse
-
+from metrics import (
+    calculate_fake_domains,
+    calculate_avg_response_time
+)
 
 # =========================
 # 1️⃣ 主入口
@@ -42,7 +45,10 @@ def build_report_json(cc_features, waf_features, waf_entries):
 
 def build_summary(cc_features, waf_features, waf_entries):
 
-    # 安全获取
+    # =========================
+    # 基础统计
+    # =========================
+
     total_requests = cc_features.get("traffic_summary", {}).get("total_requests", 0)
     abnormal_ips = cc_features.get("risk_metrics", {}).get("suspicious_ip_count", 0)
 
@@ -54,21 +60,26 @@ def build_summary(cc_features, waf_features, waf_entries):
         if str(k) in ["403", "417", "418"]
     )
 
-    affected_hosts = len(set([e.get("host") for e in waf_entries if e.get("host")]))
-
-    avg_response_time = round(
-        sum([e.get("response_time", 0) for e in waf_entries if e.get("response_time")]) / len(waf_entries),
-        2
-    ) if waf_entries else 0
+    affected_hosts = len(
+        set(e.get("host") for e in waf_entries if e.get("host"))
+    )
 
     abnormal_params = len(
-        set([e.get("rule_id") for e in waf_entries if e.get("rule_id")])
+        set(e.get("rule_id") for e in waf_entries if e.get("rule_id"))
     )
+
+    # =========================
+    # 新增指标（统一走 metrics）
+    # =========================
+
+    fake_domains = calculate_fake_domains(waf_entries)
+
+    avg_response_time = calculate_avg_response_time(waf_entries)
 
     return {
         "total_requests": total_requests,
         "abnormal_ips": abnormal_ips,
-        "fake_domains": count_fake_domains(waf_entries),
+        "fake_domains": fake_domains,
         "avg_response_time": avg_response_time,
         "waf_triggers": waf_total_events,
         "blocked_requests": blocked_requests,

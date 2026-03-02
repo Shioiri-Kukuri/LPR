@@ -2,6 +2,7 @@
 
 import re
 import json
+from collections import Counter
 from typing import Optional
 from models import LogEntry
 from datetime import datetime

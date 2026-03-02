@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>{{ $json.report_title }}</title>
+
+<style>
+:root{
+  --bg:#06090f;
+  --card:#0d1117;
+  --border:#30363d;
+  --text:#c9d1d9;
+  --accent:#00d1ff;
+  --critical:#ff4d4f;
+  --high:#fa8c16;
+  --medium:#faad14;
+}
+
+body{
+  margin:0;
+  padding:20px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Segoe UI,sans-serif;
+}
+
+h2,h3{
+  margin-top:0;
+  color:var(--accent);
+}
+
+.section{
+  margin-bottom:30px;
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:16px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.5);
+}
+
+/* ===== 8 Metrics ===== */
+.metrics-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:15px;
+}
+
+.metric{
+  text-align:center;
+}
+
+.metric-value{
+  font-size:22px;
+  font-weight:bold;
+  color:var(--accent);
+}
+
+.metric-label{
+  font-size:12px;
+  color:#8b949e;
+  margin-top:6px;
+}
+
+/* ===== Table ===== */
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+th{
+  text-align:left;
+  padding:10px;
+  border-bottom:2px solid var(--border);
+  color:var(--accent);
+  font-size:13px;
+}
+
+td{
+  padding:10px;
+  border-bottom:1px solid #21262d;
+  font-size:13px;
+}
+
+/* ===== Progress ===== */
+.progress{
+  height:8px;
+  background:#21262d;
+  border-radius:4px;
+  overflow:hidden;
+  width:120px;
+}
+
+.progress-inner{
+  height:100%;
+}
+
+.tag{
+  font-size:11px;
+  padding:4px 8px;
+  border-radius:4px;
+  font-weight:bold;
+}
+
+.critical{background:rgba(255,77,79,0.2);color:var(--critical);}
+.high{background:rgba(250,140,22,0.2);color:var(--high);}
+.medium{background:rgba(250,173,20,0.2);color:var(--medium);}
+
+/* ===== Charts ===== */
+.chart-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+img{
+  width:100%;
+  border-radius:8px;
+  border:1px solid var(--border);
+}
+
+/* ===== Lists ===== */
+ul{
+  padding-left:20px;
+  margin:0;
+}
+
+pre{
+  background:#111827;
+  padding:15px;
+  border-radius:8px;
+  overflow:auto;
+  color:#ff7b72;
+  font-size:13px;
+}
+
+.footer{
+  margin-top:40px;
+  font-size:12px;
+  color:#6e7681;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h2>{{ $json.report_title }}</h2>
+
+<div class="card section" style="border-left:4px solid #ffab00;">
+风险评估：{{ $json.risk_message }}
+</div>
+
+<!-- ================= 8 Metrics ================= -->
+<div class="metrics-grid section">
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.total_requests }}</div>
+    <div class="metric-label">总请求数</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.abnormal_ips }}</div>
+    <div class="metric-label">异常 IP 数</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.fake_domains }}</div>
+    <div class="metric-label">伪造域名数</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.avg_response_time }} ms</div>
+    <div class="metric-label">平均响应时间</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.waf_triggers }}</div>
+    <div class="metric-label">WAF 规则触发</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.blocked_requests }}</div>
+    <div class="metric-label">被阻止请求</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.affected_hosts }}</div>
+    <div class="metric-label">受影响主机</div>
+  </div>
+
+  <div class="card metric">
+    <div class="metric-value">{{ $json.summary.abnormal_params }}</div>
+    <div class="metric-label">异常 URL 参数</div>
+  </div>
+
+</div>
+
+<!-- ================= Rule Efficiency ================= -->
+<div class="card section">
+<h3>WAF 规则有效性分析</h3>
+<table>
+<thead>
+<tr>
+<th>规则ID</th>
+<th>名称</th>
+<th>触发次数</th>
+<th>拦截率</th>
+<th>风险等级</th>
+</tr>
+</thead>
+<tbody>
+
+{{ $json.rule_table_html }}
+
+</tbody>
+</table>
+</div>
+
+<!-- ================= Charts ================= -->
+<div class="chart-row section">
+
+<div class="card">
+<h3>状态码占比</h3>
+<img src="{{ $json.status_pie_url }}">
+</div>
+
+<div class="card">
+<h3>状态码数量对比</h3>
+<img src="{{ $json.status_bar_url }}">
+</div>
+
+</div>
+
+<!-- ================= Intelligence ================= -->
+<div class="section chart-row">
+
+<div class="card">
+<h3>Top 10 不安全 IP</h3>
+{{ $json.top_ip_html }}
+</div>
+
+<div class="card">
+<h3>Fake Referer Domains</h3>
+{{ $json.fake_domain_html }}
+</div>
+
+</div>
+
+<!-- ================= Advice ================= -->
+<div class="card section">
+<h3>防御建议 (ModSecurity)</h3>
+<pre>{{ $json.waf_rules }}</pre>
+</div>
+
+<div class="footer">
+报告时间：{{ $json.report_time }}
+</div>
+
+</body>
+</html>
