@@ -5,6 +5,7 @@ import math
 import requests
 import webbrowser
 import os
+import urllib.parse
 from collections import Counter
 from datetime import datetime, timezone
 
@@ -19,9 +20,86 @@ LOG_FILE = r"E:\BaiduSyncdisk\KnowledgeBase\LLM\Project\CC\Log\cc.access.log"
 WINDOW_SECONDS = 1
 
 
+
+
 # ---------------------------
 # 工具函数
 # ---------------------------
+
+def generate_security_dashboard(status_counts):
+    base_url = "https://quickchart.io/chart?c="
+    str_counts = {str(k): v for k, v in status_counts.items() if v > 0}
+
+    if not str_counts:
+        return {"summary_pie_url": "", "detail_bar_url": ""}
+
+    # --- 1. 大盘饼图  ---
+    biz_val = sum(v for k, v in str_counts.items() if k in ["200", "301", "302", "307"])
+    sec_val = sum(v for k, v in str_counts.items() if k in ["403", "417", "418"])
+    err_val = sum(v for k, v in str_counts.items() if k not in ["200", "301", "302", "307", "403", "417", "418"])
+
+    pie_config = {
+        "type": "pie",
+        "data": {
+            "labels": ["正常业务", "系统异常", "安全拦截"],
+            "datasets": [{
+                "data": [biz_val, err_val, sec_val],
+                "backgroundColor": ["#3b82f6", "#f59e0b", "#ef4444"]
+            }]
+        },
+        "options": {
+            "title": {"display": True, "text": "流量组成概览", "fontColor": "#8b949e"},
+            "legend": {"position": "bottom", "labels": {"fontColor": "#9ca3af"}}
+        }
+    }
+
+    # --- 2. 状态码条形图  ---
+    sorted_items = sorted(str_counts.items(), key=lambda x: x[1], reverse=True)
+    bar_labels = [x[0] for x in sorted_items]
+    bar_values = [x[1] for x in sorted_items]
+
+    bar_colors = []
+    for label in bar_labels:
+        if label in ["200", "301", "302", "307"]:
+            bar_colors.append("#3b82f6")
+        elif label in ["403", "417", "418"]:
+            bar_colors.append("#ef4444")
+        else:
+            bar_colors.append("#f59e0b")
+
+    bar_config = {
+        "type": "horizontalBar",
+        "data": {
+            "labels": bar_labels,
+            "datasets": [{
+                "data": bar_values,
+                "backgroundColor": bar_colors
+            }]
+        },
+        "options": {
+            "title": {"display": True, "text": "状态码明细", "fontColor": "#8b949e"},
+            "legend": {"display": False},
+            "scales": {
+                "xAxes": [{
+                    "type": "logarithmic",
+                    "ticks": {
+                        "beginAtZero": True,
+                        "fontColor": "#6e7681",
+                        "min": 1  # 对数轴必须从 1 开始
+                    },
+                    "gridLines": {"color": "rgba(255,255,255,0.05)"}
+                }],
+                "yAxes": [{"ticks": {"fontColor": "#9ca3af"}}]
+            }
+        }
+    }
+
+    total_val = biz_val + sec_val + err_val
+    return {
+        "summary_pie_url": base_url + urllib.parse.quote(json.dumps(pie_config)),
+        "detail_bar_url": base_url + urllib.parse.quote(json.dumps(bar_config)),
+        "interception_rate": f"{(sec_val / total_val * 100):.2f}%" if total_val > 0 else "0%"
+    }
 
 def entropy(counter):
     total = sum(counter.values())
@@ -103,7 +181,6 @@ def main():
     print("Step 3: Computing Global CC features...")
     cc_features = compute_global_features(entries, enriched)
 
-    # ---------- 第二阶段：WAF Log 处理 ----------
     print("—————————— 步骤 2: 解析 WAF.log ——————————")
     waf_entries = []
     if os.path.exists(WAF_LOG_FILE):
@@ -119,6 +196,18 @@ def main():
     print("Step 4: Computing WAF features...")
     waf_features = aggregate_waf(waf_entries)
 
+    # --- 新增：在这里生成图表 URL ---
+    # 假设 waf_features['status_distribution'] 存储了 Counter 对象
+    print("Step 5: 生成双维度仪表盘图表")
+    status_counts = waf_features.get('status_distribution', {})
+
+    # 调用新的双图生成函数
+    dashboard_assets = generate_security_dashboard(status_counts)
+
+    print("Step 6: 将图表资产合并进 waf_features")
+    # 包含了 summary_pie_url, detail_bar_url, interception_rate
+    waf_features.update(dashboard_assets)
+
     # ---------- 第三阶段：合并与发送 ----------
     print("—————————— 步骤 3: 发送给n8n ——————————")
     final_output = {
@@ -131,7 +220,7 @@ def main():
     }
 
     print(f"Payload size KB: {round(len(json.dumps(final_output)) / 1024, 2)}")
-    print("Step 5: Sending to n8n...")
+    print("Step 7: Sending to n8n...")
 
     try:
         # 发送请求
@@ -154,14 +243,14 @@ def main():
                 print(f"✅ 报告分析完成，正在弹出浏览器: {file_path}")
                 webbrowser.open(f"file://{file_path}")
             else:
-                print("⚠️ n8n 返回了成功状态，但内容不包含 HTML 模板，请检查工作流。")
+                print("n8n 返回了成功状态，但内容不包含 HTML 模板，请检查工作流。")
                 print("Response:", html_content[:200])  # 打印前200字符排查
         else:
-            print(f"❌ n8n 调用失败，状态码: {r.status_code}")
+            print(f"n8n 调用失败，状态码: {r.status_code}")
             print("错误信息:", r.text)
 
     except Exception as e:
-        print(f"💥 请求过程中发生异常: {str(e)}")
+        print(f"请求过程中发生异常: {str(e)}")
 
 
     print("FINAL OUTPUT STRUCTURE:")
