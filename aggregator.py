@@ -3,6 +3,7 @@
 from collections import defaultdict
 from typing import List, Dict
 from datetime import timedelta
+from collections import Counter
 
 def aggregate(entries: List, window_seconds: int = 1) -> List[dict]:
     buckets = defaultdict(list)
@@ -39,3 +40,16 @@ def aggregate(entries: List, window_seconds: int = 1) -> List[dict]:
         })
 
     return results
+
+
+def aggregate_waf(waf_entries):
+    status_counter = Counter([e["status"] for e in waf_entries])
+    rule_counter = Counter([e["rule_id"] for e in waf_entries])
+    ip_counter = Counter([e["client_ip"] for e in waf_entries])
+
+    return {
+        "waf_total_events": len(waf_entries),
+        "status_distribution": dict(status_counter),
+        "top_hit_rules": rule_counter.most_common(5),
+        "top_attack_ips": ip_counter.most_common(5)
+    }

@@ -51,8 +51,8 @@ canvas{height:500px !important;}
 </div>
 
 <div class="panel">
-    <div class="panel-title">攻击时间演化趋势</div>
-    <canvas id="timelineChart"></canvas>
+  <div class="panel-title">攻击时间演化趋势</div>
+  <img src="{{ $json.timeline_chart_url }}" alt="Timeline Chart" />
 </div>
 
 <div class="panel">
@@ -66,9 +66,9 @@ canvas{height:500px !important;}
                 <tr><td>{{ $json.top_ips[1].ip }}</td><td>{{ $json.top_ips[1].count }}</td></tr>
             </table>
         </div>
-        <div>
-            <h4>状态码分布</h4>
-            <canvas id="statusChart"></canvas>
+        <div class="panel">
+          <div class="panel-title">状态码分布</div>
+          <img src="{{ $json.status_chart_url }}" alt="Status Distribution Chart" />
         </div>
     </div>
 </div>
@@ -87,39 +87,5 @@ canvas{height:500px !important;}
 <div class="footer">报告生成时间：{{ $json.report_time }}</div>
 </div>
 
-<script>
-const reportData = {{ $json | json }};
-
-// 2. Timeline 图
-new Chart(document.getElementById('timelineChart'), {
-    type: 'line',
-    data: {
-        labels: reportData.timeline.labels,      // ["00:00","01:00",...]
-        datasets: [{
-            label: '请求数',
-            data: reportData.timeline.values,   // [50,100,300,400]
-            borderColor:'#00f5a0',
-            backgroundColor:'rgba(0,245,160,0.4)',
-            fill:true,
-            tension:0.4
-        }]
-    },
-    options: {
-        plugins: { legend: { display: false } }
-    }
-});
-
-// 3. 状态码分布图
-new Chart(document.getElementById('statusChart'), {
-    type: 'doughnut',
-    data: {
-        labels: reportData.status_distribution.labels,  // ["200","404","504"]
-        datasets: [{
-            data: reportData.status_distribution.values, // [1000,200,50]
-            backgroundColor: ['#6366f1','#f43f5e','#22d3ee']
-        }]
-    }
-});
-</script>
 </body>
 </html>
