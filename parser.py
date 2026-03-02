@@ -32,6 +32,7 @@ def parse_line(line: str) -> Optional[LogEntry]:
         status=int(match.group("status")),
         user_agent=match.group("ua"),
         response_time=float(match.group("resp_time")),
+        referer=match.group("referer"),
     )
 
 
@@ -56,3 +57,20 @@ def parse_waf_line(line):
         }
     except Exception:
         return None
+
+def build_fake_domain_html(entries):
+    from urllib.parse import urlparse
+    domains = []
+
+    for e in entries:
+        if e.referer and e.referer.startswith("http"):
+            domain = urlparse(e.referer).netloc
+            domains.append(domain)
+
+    counter = Counter(domains)
+
+    rows = []
+    for domain, count in counter.most_common(5):
+        rows.append(f"<li>{domain} | {count}</li>")
+
+    return "<ul>" + "".join(rows) + "</ul>"

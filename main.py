@@ -7,11 +7,11 @@ import webbrowser
 import os
 import urllib.parse
 from collections import Counter
-from datetime import datetime, timezone
 
 from feature import enrich_features
 from parser import parse_line, parse_waf_line
 from aggregator import aggregate, aggregate_waf
+from report_builder import build_report_json
 
 
 N8N_WEBHOOK_URL = "http://192.168.5.80:30080/webhook-test/safe"
@@ -210,14 +210,11 @@ def main():
 
     # ---------- 第三阶段：合并与发送 ----------
     print("—————————— 步骤 3: 发送给n8n ——————————")
-    final_output = {
-        "analysis_time": datetime.now(timezone.utc).isoformat(),
-        "analysis_type": "hybrid_security_analysis",
-        "features": {
-            "cc_module": cc_features,  # 对应原有的 feature_payload
-            "waf_module": waf_features  # 新增的 WAF 统计信息
-        }
-    }
+    final_output = build_report_json(
+        cc_features=cc_features,
+        waf_features=waf_features,
+        waf_entries=waf_entries
+    )
 
     print(f"Payload size KB: {round(len(json.dumps(final_output)) / 1024, 2)}")
     print("Step 7: Sending to n8n...")
@@ -231,7 +228,6 @@ def main():
         )
 
         if r.status_code == 200:
-            # --- 关键点：不再只是 print text，而是处理 HTML ---
             html_content = r.text
 
             # 只有当返回内容看起来像 HTML 时才跳转

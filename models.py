@@ -12,3 +12,4 @@ class LogEntry:
     status: int
     user_agent: str
     response_time: float
+    referer: str
