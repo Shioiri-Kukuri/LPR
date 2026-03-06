@@ -9,7 +9,7 @@ import urllib.parse
 from collections import Counter
 
 from feature import enrich_features
-from parser import parse_line, parse_waf_line
+from parser import parse_cc_line, parse_waf_line
 from aggregator import aggregate, aggregate_waf
 from report_builder import build_report_json
 
@@ -170,7 +170,7 @@ def main():
     if os.path.exists(LOG_FILE):
         with open(LOG_FILE, "r", encoding="utf-8") as f:
             for line in f:
-                entry = parse_line(line)
+                entry = parse_cc_line(line)
                 if entry: entries.append(entry)
     print(f"Total valid Access entries: {len(entries)}")
 
